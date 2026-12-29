@@ -1,0 +1,15 @@
+# Constellation signed hosting contract
+
+The SaaS WSGI app can run with `CONSTELLATION_HOSTED=1` only when `CONSTELLATION_SIGNED_IDENTITY_SECRET` and `CONSTELLATION_DATABASE_URL` are set. The latter targets the designated shared PostgreSQL service. Set `CONSTELLATION_STATE_DIR` to a private writable cache directory and run `python3 saas/migrate_hosted.py` before serving requests. The migration creates `constellation_hosted_sources`; each row is keyed by a hashed principal scope and includes tenant, subject, source mode/location, allowed root and validated activity snapshot. A later request reads that row as the authoritative snapshot and renders the Bokeh map from it.
+
+An approved identity gateway must authenticate the user, remove browser-supplied `X-Constellation-Identity`, and inject a fresh signed header on every application request. The header is `v1.<payload>.<signature>`, where payload is unpadded base64url compact JSON and signature is unpadded base64url HMAC-SHA256 over the ASCII bytes `v1.<payload>`. Claims are `iss` (default `progretech`, configurable with `CONSTELLATION_IDENTITY_ISSUER`), `aud: "constellation"`, `tenant`, `sub` and integer Unix `exp` within the next hour. Invalid or missing identity returns 401 except for `/health`.
+
+The app hashes issuer, tenant and subject to select a private file directory. Render inputs, generated map configuration and memory files stay beneath that directory. Settings permits directory roots only under that principal's `projects/` folder. PostgreSQL source reads filter `constellation_source(tenant_id,payload)` by the signed tenant. HTTPS API sources require an exact host in `CONSTELLATION_SOURCE_HOSTS`; source database URLs remain `CONSTELLATION_SOURCE_*` environment references. The signed-mode service worker caches only the static shell and offline instruction, never a rendered map. The unsigned local and Store edition retain their offline map cache.
+
+## Release 1.3.0
+
+Use the hosted entry point wsgi:app. Serve the existing host and scheme through the trusted gateway, including service worker, signed shell and subresource requests. Strip any client-provided identity or forwarding headers. Reconstruct trusted HTTPS metadata at the gateway and trust only its actual private address in the WSGI server. Require HTTPS at the edge. A legitimate browser POST must preserve the same origin as the gateway. Test the correct and foreign origin cases after routing.
+
+Development qualification used a disposable PostgreSQL database with a generated role on the workstation’s existing loopback service. Two tenants and three synthetic principals preserved their source snapshots across the upgrade, repeated migration and rollback. A local signing proxy exercised a real Gunicorn worker and browser service worker. This fixture substitutes for a production gateway. No production credential, customer record or live user was involved.
+
+No external HTTPS provider or production gateway was exercised. Keep the approved credential provider, protected backups, service isolation, source restrictions and TLS policy for deployment.

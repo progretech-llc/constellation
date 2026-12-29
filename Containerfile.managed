@@ -1,0 +1,19 @@
+# Build with the reviewed SaaS projection and pinned offline wheels.
+FROM python:3.14.9-slim@sha256:35caba83af2fe6da9a5d922f9b0156f21d1246a48278c58a08bd253303ba42e8 AS dependencies
+WORKDIR /offline
+COPY wheels /offline/wheels
+COPY requirements.managed.lock /offline/
+RUN python -m venv /opt/runtime && /opt/runtime/bin/python -m pip install --no-cache-dir --require-hashes --only-binary=:all: --no-index --find-links=/offline/wheels -r requirements.managed.lock && /opt/runtime/bin/python -m pip check
+
+FROM python:3.14.9-slim@sha256:35caba83af2fe6da9a5d922f9b0156f21d1246a48278c58a08bd253303ba42e8
+ARG SOURCE_SHA256
+LABEL com.progretech.product="pt-046-constellation" com.progretech.version="1.3.0" com.progretech.source="$SOURCE_SHA256"
+ENV PATH=/opt/runtime/bin:$PATH HOME=/tmp OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 CONSTELLATION_HOSTED=1 CONSTELLATION_STATE_DIR=/var/lib/constellation PT_HOSTED_GATEWAY=secureauth PT_HOSTED_CLIENT_ID=constellation
+COPY --from=dependencies /opt/runtime /opt/runtime
+WORKDIR /opt/constellation
+COPY source/ ./
+RUN test "$(cat VERSION)" = 1.3.0 && test -e managed.py && test -n "$SOURCE_SHA256" && chmod -R a+rX,go-w /opt/constellation && install -d -o 10001 -g 10001 -m 0700 /var/lib/constellation
+USER 10001:10001
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD ["python","-B","-c","import json,sys,urllib.request as u; d=json.load(u.urlopen('http://127.0.0.1:8080/health',timeout=3));sys.exit(0 if d.get('ok') and d.get('version')=='1.3.0' else 1)"]
+CMD ["python","-B","-m","gunicorn","--preload","--workers","1","--bind","0.0.0.0:8080","--timeout","90","--forwarded-allow-ips=","managed:application()"]

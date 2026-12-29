@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Constellation · Workspace access</title>
+<style>
+:root{color-scheme:light dark;--ink:#0e303b;--text:#3d5660;--paper:#f4f8f9;--accent:#0e645d;--inverse:white}
+@media(prefers-color-scheme:dark){:root{--ink:#e3f8fa;--text:#b7d1d8;--paper:#0b1821;--accent:#86e4d4;--inverse:#071b23}}
+body{margin:0;color:var(--ink);background:var(--paper);font:1rem/1.6 system-ui;border-top:.3rem solid var(--accent)}
+.brand{display:flex;align-items:center;gap:.75rem;font-size:1.05rem}
+.brand svg{height:2.8rem;width:2.8rem}
+.brand small{display:block;font-weight:500;font-size:.78rem;color:var(--text)}
+footer{margin-top:2rem;padding-top:.8rem;border-top:1px solid color-mix(in srgb,var(--text) 25%,transparent);font-size:.94rem}
+footer a{padding-left:0}
+.signpost{display:flex;align-items:center;gap:.95rem;margin:0 0 1.5rem;font-size:.95rem;color:var(--text)}
+main{max-width:34rem;margin:8vh auto;padding:1.2rem 1.5rem}
+h1{font-size:clamp(1.8rem,6vw,2.6rem);line-height:1.2;text-wrap:balance}
+p{color:var(--text)}strong,a{color:var(--accent)}
+a,button{display:inline-block;padding:.65em .8em;border-radius:.4rem;font:inherit}
+button{background:none;border:1px solid currentColor;color:var(--ink)}
+.action{background:var(--accent);color:var(--inverse);font-weight:650;text-decoration:none}
+:focus-visible{outline:.2rem solid var(--accent);outline-offset:.2rem}
+form{margin-block:1rem}
+</style></head><body><main>
+<div class="brand"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="92" fill="#090d13"/><circle cx="256" cy="256" r="76" fill="#f5a86b"/><g stroke="#7caeff" stroke-width="16"><path d="M256 180L120 92M256 180l137-74M180 287L74 388m258-101l111 99"/></g><g fill="#90d8c6"><circle cx="120" cy="92" r="31"/><circle cx="393" cy="106" r="31"/><circle cx="74" cy="388" r="31"/><circle cx="443" cy="386" r="31"/></g></svg>
+<strong>Constellation<small>by ProgreTech</small></strong></div>
+{% if status == 503 %}
+<h1>Workspace temporarily unavailable</h1>
+<p>We could not confirm access. Try again in a moment. Your saved workspace stays in place.</p>
+<a class="action" href="/">Try again</a>
+{% elif status == 403 %}
+<h1>Workspace access required</h1>
+<p>Ask your workspace administrator to check your Constellation access. If your account changed, sign out and sign in again.</p>
+{% elif status == 401 %}
+<h1>Sign in again</h1><p>Your session has ended. Sign in to reopen your workspace.</p>
+<a class="action" href="/account/login">Sign in with SecureAuth</a>
+{% elif signed %}
+<h1>Your private workspace</h1>
+<p>Explore your selected activity snapshot or change the source. The hosted map requires a connection. Personal Orbit notes remain on this device.</p>
+<a class="action" href="/map">Open activity map</a><a href="/settings">Data settings</a>
+{% else %}
+<h1>Map your project activity</h1>
+<p>Trace work across projects, files and contributors from a reviewed activity snapshot. Sign in with the account your administrator granted access to.</p>
+<div class="signpost"><a class="action" href="/account/login">Sign in with SecureAuth</a></div>
+{% endif %}
+{% if signed %}
+<form method="post" action="/account/logout"><input type="hidden" name="secureauth_csrf" value="{{ secureauth_csrf }}"><button>Sign out of Constellation</button></form>
+{% endif %}
+<footer>Prefer to keep all activity on this device?<br><a href="https://github.com/progretech-llc/constellation/releases/tag/v1.3.0">Get the free local edition</a></footer>
+</main></body></html>
