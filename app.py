@@ -164,7 +164,7 @@ def _build_scene(files, active_agents):
     return nodes, labels, links, author_order
 
 
-def _page_html(*, refresh_seconds: int | None = None) -> tuple[str, int, int, int]:
+def _page_html(*, refresh_seconds: int | None = None, workspace: bool = False) -> tuple[str, int, int, int]:
     activities = read_activities()
     files, active_agents = build_catalog(activities)
     nodes, labels, links, authors = _build_scene(files, active_agents)
@@ -176,8 +176,8 @@ def _page_html(*, refresh_seconds: int | None = None) -> tuple[str, int, int, in
     plot = figure(width=1440, height=900, x_range=Range1d(-8.6, 8.6), y_range=Range1d(-6.3, 6.3),
                   tools="pan,wheel_zoom,reset,save,tap", active_scroll="wheel_zoom", toolbar_location="above",
                   background_fill_color="#090d13", border_fill_color="#090d13", outline_line_color="#192633",
-                  sizing_mode="stretch_both", min_width=640, min_height=440, match_aspect=True)
-    plot.title.text = "MEMORY MAP  ·  FILES NAMED IN REVIEWED ACTIVITY"
+                  sizing_mode="stretch_both", min_width=220 if workspace else 640, min_height=300 if workspace else 440, match_aspect=True)
+    plot.title.text = "ACTIVITY MAP" if workspace else "MEMORY MAP  ·  FILES NAMED IN REVIEWED ACTIVITY"
     plot.title.text_color = "#cbd8e5"
     plot.title.text_font = "monospace"
     plot.title.text_font_size = "11px"
@@ -228,12 +228,23 @@ def _page_html(*, refresh_seconds: int | None = None) -> tuple[str, int, int, in
 
     title = Div(text="<span class='mark'>◉</span> &nbsp; CONSTELLATION BY PROGRETECH <span class='subtitle'> / SHARED MEMORY</span> <span class='right'>LOCAL · MEMORY SNAPSHOT</span>", height=28)
     scanned = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    memory_status = CONFIG.get('memory_status', {})
+    memory_note = (f" &nbsp;·&nbsp; MemPalace connected: {memory_status['drawers']} drawers; activity attribution unavailable"
+                   if memory_status.get('provider') == 'MemPalace' else '')
     summary = Div(text=(f"{len(files)} remembered files &nbsp;·&nbsp; {len({item.directory for item in files})} directories &nbsp;·&nbsp; "
-                        f"{len(authors)} visible agents &nbsp;·&nbsp; {len(activities)} reviewed activity records &nbsp;·&nbsp; refreshed {html.escape(scanned)}"),
+                        f"{len(authors)} visible agents &nbsp;·&nbsp; {len(activities)} reviewed activity records &nbsp;·&nbsp; refreshed {html.escape(scanned)}{memory_note}"),
                   height=20)
     legend = Div(text="<span class='created'>● created</span> &nbsp; <span class='modified'>● modified</span> &nbsp; <span class='accessed'>● accessed</span> &nbsp; <span class='referenced'>● referenced</span> &nbsp; · &nbsp; moving lights connect agents to remembered files; each agent's latest seven visible references are linked", height=24)
+    if workspace:
+        angle.width = None
+        angle.sizing_mode = "stretch_width"
+        angle.min_width = 78
+        pause.width = 132
+        pause.name = "orbit-pause"
+        info.styles = {"overflow-wrap": "anywhere"}
     controls = row(pause, angle, sizing_mode="stretch_width")
-    page = column(title, plot, controls, info, legend, summary, sizing_mode="stretch_both")
+    sections = [plot, controls, info] if workspace else [title, plot, controls, info, legend, summary]
+    page = column(*sections, sizing_mode="stretch_both")
 
     page.js_on_event(DocumentReady, CustomJS(args=dict(angle=angle, pause=pause, bullets=bullet_source, links=link_source), code="""
         if(window.__factoryObservatoryMotion) window.clearInterval(window.__factoryObservatoryMotion);
@@ -262,9 +273,20 @@ def _page_html(*, refresh_seconds: int | None = None) -> tuple[str, int, int, in
       .attribution small{display:block;margin-top:3px;font-size:9px;font-weight:500;}
     """
     refresh_tag = f'<meta http-equiv="refresh" content="{refresh_seconds}">' if refresh_seconds else ""
-    template = Template("""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title }}</title>{{ refresh_tag }}{{ bokeh_css }}<style>{{ css }}</style>{{ bokeh_js }}</head><body>{{ plot_div }}{{ plot_script }}<div class="attribution">CONSTELLATION BY PROGRETECH<small>© 2026 PROGRETECH LLC</small></div></body></html>""")
+    # Bokeh embeds literal HTML tags in its JS. Render the optional workspace
+    # controls into real markup, leaving the standalone desktop page unchanged.
+    workspace_head = workspace_nav = workspace_footer = ""
+    if workspace:
+        from orbit import navigation
+        workspace_head, workspace_nav = navigation()
+        workspace_nav += '<main id="map-frame" aria-label="Activity map">'
+        workspace_footer = ('</main><details id="map-key"><summary>Map key and source details</summary>'
+                            f'<p>{legend.text}</p><p>{summary.text}</p></details>')
+    template = Template("""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title }}</title>{{ refresh_tag }}{{ bokeh_css }}<style>{{ css }}</style>{{ bokeh_js }}{{ workspace_head }}</head><body>{{ workspace_nav }}{{ plot_div }}{{ workspace_footer }}{{ plot_script }}<div class="attribution">CONSTELLATION BY PROGRETECH<small>© 2026 PROGRETECH LLC</small></div></body></html>""")
     document = file_html(page, INLINE, "Constellation by ProgreTech · shared memory", template=template,
-                         template_variables={"css": css, "refresh_tag": refresh_tag})
+                         template_variables={"css": css, "refresh_tag": refresh_tag,
+                                             "workspace_head": workspace_head, "workspace_nav": workspace_nav,
+                                             "workspace_footer": workspace_footer})
     return document, len(files), len({item.directory for item in files}), len(active_agents)
 
 

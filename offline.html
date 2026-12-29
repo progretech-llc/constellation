@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Constellation offline</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/orbit/site.css" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script src="/register-sw.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
+    <main id="main">
+      <header>
+        <div class="top-row">
+          <span class="brand"><img alt="" src="/icon.svg" width="34" height="34"> Constellation · Orbit</span>
+          <div class="languages" role="radiogroup" aria-labelledby="language-label">
+            <span id="language-label" data-i18n="language">Language</span>
+            <label lang="en"><input type="radio" name="language" id="lang-en" value="en" checked>EN</label>
+            <label lang="es"><input type="radio" name="language" id="lang-es" value="es">ES</label>
+            <label lang="ja"><input type="radio" name="language" id="lang-ja" value="ja">JA</label>
+          </div>
+        </div>
+        <h1 id="page-title" data-i18n="title">Offline activity map</h1>
+        <p class="lede" data-i18n="subtitle"></p>
+        <div class="row nav-links">
+          <a href="/map" data-i18n="map_link">Open map</a>
+          <a href="/settings" data-i18n="settings_link">Data settings</a>
+          <a href="#records" data-i18n="table_heading">Activity records</a>
+          <span id="readiness" role="status">Checking…</span>
+          <button id="install" type="button" hidden>Install</button>
+        </div>
+      </header>
+      <div class="panel start" aria-labelledby="upload-heading" role="region">
+        <div>
+          <h2 id="upload-heading" data-i18n="upload_label"></h2>
+          <p class="help" id="upload-help" data-i18n="upload_help"></p>
+          <input id="upload-file" type="file" aria-labelledby="upload-heading" aria-describedby="upload-help"
+                 accept=".json,.csv,application/json,text/csv">
+        </div>
+        <button id="load-sample" type="button" data-i18n="load_sample"></button>
+      </div>
+
+      <section class="panel desk" aria-labelledby="transfer-title">
+        <div class="top-row">
+          <h2 id="transfer-title" data-i18n="transfer_title"></h2>
+          <a class="jump" href="#records" id="workspace-summary"></a>
+        </div>
+        <p data-i18n="scope_note" class="help"></p>
+        <div class="handoff-grid">
+          <section aria-labelledby="seal-heading">
+            <h3 id="seal-heading" data-i18n="seal_heading"></h3>
+            <p class="help" id="password-help" data-i18n="password_help"></p>
+            <label for="password" data-i18n="password_label"></label>
+            <input id="password" type="password" aria-describedby="password-help" autocomplete="new-password" maxlength="512" minlength="12">
+            <div class="row">
+              <button class="primary" id="seal-download" type="button" data-i18n="seal_download"></button>
+              <button id="save-local" type="button" data-i18n="save_local"></button>
+            </div>
+          </section>
+          <section aria-labelledby="restore-heading">
+            <h3 id="restore-heading" data-i18n="restore_label"></h3>
+            <p class="help" id="restore-help" data-i18n="restore_help"></p>
+            <label for="restore-password" data-i18n="unlock_label"></label>
+            <input id="restore-password" type="password" aria-describedby="restore-help" autocomplete="off" maxlength="512">
+            <label for="restore-file" data-i18n="sealed_file"></label>
+            <input id="restore-file" type="file" accept=".json,application/json">
+            <button class="primary" id="review-file" type="button" data-i18n="review_file"></button>
+          </section>
+        </div>
+        <section class="device" aria-labelledby="device-heading">
+          <h3 id="device-heading" data-i18n="device"></h3>
+          <p class="help" id="local-detail"></p>
+          <div class="row">
+            <button id="open-local" type="button" data-i18n="open_local" disabled></button>
+            <button id="open-previous" type="button" data-i18n="open_previous" disabled></button>
+            <button id="clear-local" class="danger" type="button" data-i18n="clear_local" disabled></button>
+          </div>
+        </section>
+      </section>
+      <div class="notice-row">
+        <div id="status" class="status" role="status" tabindex="-1" hidden></div>
+        <button type="button" id="undo-import" data-i18n="undo" hidden></button>
+      </div>
+      <dialog id="review" aria-labelledby="review-heading" aria-describedby="review-help">
+        <h2 tabindex="-1" id="review-heading"></h2>
+        <p id="review-source"></p>
+        <div id="preview"></div>
+        <p id="review-help"></p>
+        <label class="check" id="review-ack">
+          <input id="acknowledge" type="checkbox"><span id="review-warning"></span>
+        </label>
+        <div class="row actions">
+          <button type="button" id="cancel-review" data-i18n="cancel" autofocus></button>
+          <button type="button" class="primary" id="apply-review"></button>
+        </div>
+      </dialog>
+      <section id="records" class="panel" aria-labelledby="table-heading">
+        <h2 id="table-heading" tabindex="-1" data-i18n="table_heading">Activity records</h2>
+        <div class="row">
+          <p class="field">
+            <label id="filter-search-label" for="filter-search">Search</label
+            ><input id="filter-search" type="search" autocomplete="off" />
+          </p>
+          <p class="field">
+            <label id="filter-author-label" for="filter-author">Author</label
+            ><select id="filter-author"></select>
+          </p>
+          <p class="field">
+            <label id="filter-project-label" for="filter-project">Project</label
+            ><select id="filter-project"></select>
+          </p>
+          <p class="field">
+            <label id="filter-change-label" for="filter-change">Change</label
+            ><select id="filter-change"></select>
+          </p>
+          <p class="field">
+            <input id="hide-archived" type="checkbox" /><label
+              id="hide-archived-label"
+              for="hide-archived"
+              >Hide archived authors</label
+            >
+          </p>
+        </div>
+        <p id="summary"></p>
+        <p id="records-empty" class="empty" hidden>
+          No records match the current filters.
+        </p>
+        <table id="records-table">
+          <thead>
+            <tr>
+              <th data-i18n="col_id">ID</th>
+              <th data-i18n="col_author">Author</th>
+              <th data-i18n="col_project">Project</th>
+              <th data-i18n="col_steps">Steps</th>
+              <th data-i18n="col_evidence">Evidence</th>
+              <th data-i18n="col_change">Change</th>
+              <th data-i18n="col_note">Note</th>
+              <th data-i18n="author_action">Author visibility</th>
+            </tr>
+          </thead>
+          <tbody id="records-body"></tbody>
+        </table>
+      </section>
+    </main>
+    <script type="module" src="/orbit/orbit.js"></script>
+  </body>
+</html>

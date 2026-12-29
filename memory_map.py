@@ -1,4 +1,4 @@
-"""Read bounded activity from reviewed JSON summaries or an identity-bound Hindsight CLI.
+"""Read bounded memory status and reviewed, attributed activity sources.
 
 This module never opens Hindsight's database or another role's receipt files.
 """
@@ -118,6 +118,19 @@ def _parse_cli_output(output: str) -> list[Activity]:
 
 
 def read_activities() -> list[Activity]:
+    if MEMORY['provider'] == 'mempalace':
+        result = subprocess.run([str(Path(MEMORY['cli']).expanduser()), 'mempalace_status'],
+                                capture_output=True, text=True, timeout=10, check=False)
+        if result.returncode:
+            raise RuntimeError('The configured MemPalace status service is unavailable.')
+        status = json.loads(result.stdout)
+        count = status.get('total_drawers')
+        if type(count) is not int or count < 0:
+            raise RuntimeError('The configured MemPalace status response is invalid.')
+        CONFIG['memory_status'] = {'provider': 'MemPalace', 'drawers': count}
+        # Status does not establish agent actions. Never invent attribution or
+        # export conversation history to synthesize activity records.
+        return []
     if MEMORY["provider"] == "json":
         return _read_json_activities()
     if MEMORY['provider'] == 'hindsight-api':

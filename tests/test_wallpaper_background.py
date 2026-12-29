@@ -28,7 +28,7 @@ class Settings:
 
 class BackgroundTest(unittest.TestCase):
     def test_encoded_legacy_light_and_dark_restore_native_defaults(self):
-        uri = "file:///mnt/PT-Storage/Tools%20%26%20Assets/Constellation/data/progretech-constellation.png"
+        uri = "file:///example/Shared%20%26%20Local/Constellation/data/progretech-constellation.png"
         settings = Settings({"picture-uri": uri, "picture-uri-dark": uri})
         self.assertTrue(restore_legacy_background(settings))
         self.assertEqual(len(settings.changed), 2)

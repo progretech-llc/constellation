@@ -1,0 +1,20 @@
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/register-sw.js" defer></script>
+<style>
+html{overflow:auto}
+body{padding:0 clamp(.5rem,2vw,1.25rem);height:auto;min-height:100%;overflow:visible}
+#map-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;padding:.7rem 0;border-bottom:1px solid #234052;font:500 .95rem system-ui}
+#map-tools a{color:#8ee7dc;text-underline-offset:.25em;padding:.45rem 0}
+#map-tools a:focus-visible,#map-key summary:focus-visible{outline:2px solid #ffd68c;outline-offset:.25rem}
+#map-tools span{margin-inline-start:auto;color:#a1bfd0;font-size:.84rem}
+#map-tools [role=status]{color:#ffd593}
+#map-frame{display:block;width:100%;height:max(28rem,calc(100dvh - 11.5rem));margin:.35rem auto 0}
+#map-key{font:normal .93rem/1.5 system-ui;max-width:72ch}
+#map-key summary{cursor:pointer;color:#8ee7dc;padding:.55rem 0}
+.attribution{position:static;display:block;background:transparent;padding:.4rem 0 .7rem}
+@media(max-width:34rem){
+  #map-tools{font-size:.9rem;gap:.25rem 1rem}
+  #map-tools span{width:100%;margin-inline-start:0;overflow-wrap:anywhere}
+  #map-frame{height:max(28rem,calc(100dvh - 13rem))}
+}
+</style>

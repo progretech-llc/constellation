@@ -1,0 +1,20 @@
+import os, importlib.util
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name + "_impl", os.path.join(_ROOT, name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return getattr(mod, name)
+
+_fn = _load("optimization")
+
+
+def test_optimization():
+    r = _fn([1, 2])
+    assert r["count"] == 2
+    assert r["ready"] is True
+
+
+def test_optimization_empty():
+    r = _fn([])
+    assert r["count"] == 0

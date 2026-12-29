@@ -18,11 +18,10 @@ def load_config(path: Path = CONFIG_PATH) -> dict:
     if 'ui_url' in memory:
         from hindsight_api import validate_web_url
         validate_web_url(memory['ui_url'])
-    if memory.get('provider')=='mempalace':
-        memory['provider']='hindsight'
-        if str(memory.get('cli','')).endswith('/mempalace'):memory['cli']=str(memory['cli'])[:-9]+'hindsight'
-    if memory.get('provider') not in {'json', 'hindsight', 'hindsight-api'}:
-        raise ValueError('memory.provider must be json, hindsight or hindsight-api')
+    if memory.get('provider') not in {'json', 'mempalace', 'hindsight', 'hindsight-api'}:
+        raise ValueError('memory.provider must be json, mempalace, hindsight or hindsight-api')
+    if memory.get('provider') == 'mempalace' and not memory.get('cli'):
+        raise ValueError('memory.cli is required for the service-aware MemPalace helper')
     if memory['provider'] == 'hindsight-api':
         from hindsight_api import validate_source
         validate_source(memory)
